@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, safeStorage } from 'electron';
 import fs from 'fs';
 import path from 'path';
 
@@ -75,17 +75,45 @@ export function getSetting<K extends keyof Settings>(key: K): Settings[K] {
 
 // ── API Keys ────────────────────────────────────────
 
+function encrypt(text: string): string {
+  if (safeStorage.isEncryptionAvailable()) {
+    try {
+      return safeStorage.encryptString(text).toString('base64');
+    } catch {
+      return text;
+    }
+  }
+  return text;
+}
+
+function decrypt(text: string): string {
+  if (safeStorage.isEncryptionAvailable()) {
+    try {
+      return safeStorage.decryptString(Buffer.from(text, 'base64'));
+    } catch {
+      return text;
+    }
+  }
+  return text;
+}
+
 export function getApiKey(provider: string): string | undefined {
-  return readStore().apiKeys[provider];
+  const encKey = readStore().apiKeys[provider];
+  return encKey ? decrypt(encKey) : undefined;
 }
 
 export function getApiKeys(): Record<string, string> {
-  return { ...readStore().apiKeys };
+  const encKeys = readStore().apiKeys;
+  const decKeys: Record<string, string> = {};
+  for (const [k, v] of Object.entries(encKeys)) {
+    decKeys[k] = decrypt(v);
+  }
+  return decKeys;
 }
 
 export function saveApiKey(provider: string, key: string): void {
   const store = readStore();
-  store.apiKeys[provider] = key;
+  store.apiKeys[provider] = key ? encrypt(key) : '';
   writeStore(store);
 }
 

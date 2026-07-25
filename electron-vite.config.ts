@@ -21,5 +21,15 @@ export default defineConfig({
         '@': resolve(__dirname, 'src'),
       },
     },
+    build: {
+      rollupOptions: {
+        onwarn(warning, warn) {
+          if (warning.message.includes('Module level directives cause errors when bundled, "use client" in')) {
+            return;
+          }
+          warn(warning);
+        },
+      },
+    },
   },
 });

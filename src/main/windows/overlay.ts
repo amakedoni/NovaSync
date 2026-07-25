@@ -83,10 +83,28 @@ export function showChatWindow(): void {
   if (!chatWindow) return;
 
   const s = loadSettings();
+  const [w, h] = chatWindow.getSize();
+
   if (s.rememberPosition) {
-    chatWindow.setPosition(s.windowX, s.windowY);
+    const rect = { x: s.windowX, y: s.windowY, width: w, height: h };
+    const display = screen.getDisplayMatching(rect);
+    const bounds = display.workArea;
+
+    // Check if the saved position is visible within the matching display
+    const isVisible =
+      rect.x >= bounds.x &&
+      rect.y >= bounds.y &&
+      rect.x + rect.width <= bounds.x + bounds.width &&
+      rect.y + rect.height <= bounds.y + bounds.height;
+
+    if (isVisible) {
+      chatWindow.setPosition(s.windowX, s.windowY);
+    } else {
+      // Fallback to primary display bottom-right
+      const { x, y } = getBottomRightPosition(w, h);
+      chatWindow.setPosition(x, y);
+    }
   } else {
-    const [w, h] = chatWindow.getSize();
     const { x, y } = getBottomRightPosition(w, h);
     chatWindow.setPosition(x, y);
   }
